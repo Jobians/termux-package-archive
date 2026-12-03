@@ -42,10 +42,20 @@ jobs:
           CI_PKG_NAME: ${{ github.event.inputs.package_name }}
           CI_PKG_VERSION: ${{ github.event.inputs.target_version }}
         run: |
+          # Reads TERMUX_PKG_VERSION from a build.sh URL.
+          # Handles plain strings and arrays: returns element [0].
+          get_version() {
+            local f
+            f=$(mktemp)
+            curl -fsSL "$1" -o "$f" || { rm -f "$f"; return 0; }
+            bash -c 'source "$1" 2>/dev/null; echo "${TERMUX_PKG_VERSION[0]}"' _ "$f" || true
+            rm -f "$f"
+          }
+
           if [ -n "$MANUAL_SHA" ]; then
             echo "Using manual commit: $MANUAL_SHA"
             RAW_URL="https://raw.githubusercontent.com/termux/termux-packages/$MANUAL_SHA/packages/$CI_PKG_NAME/build.sh"
-            FULL_VERSION=$(curl -s "$RAW_URL" | grep -E "^TERMUX_PKG_VERSION=" | cut -d '=' -f2 | tr -d '"' | tr -d "'")
+            FULL_VERSION=$(get_version "$RAW_URL")
             SHA=$MANUAL_SHA
           else
             echo "Searching for $CI_PKG_NAME version $CI_PKG_VERSION..."
@@ -54,7 +64,7 @@ jobs:
             SHA=""
             for s in $COMMITS; do
               RAW_URL="https://raw.githubusercontent.com/termux/termux-packages/$s/packages/$CI_PKG_NAME/build.sh"
-              FULL_VERSION=$(curl -s "$RAW_URL" | grep -E "^TERMUX_PKG_VERSION=" | cut -d '=' -f2 | tr -d '"' | tr -d "'")
+              FULL_VERSION=$(get_version "$RAW_URL")
               if [[ $FULL_VERSION == $CI_PKG_VERSION* ]]; then
                 SHA=$s
                 break
@@ -64,6 +74,11 @@ jobs:
               echo "No matching commit found for $CI_PKG_NAME version $CI_PKG_VERSION"
               exit 1
             fi
+          fi
+
+          if [ -z "${FULL_VERSION:-}" ]; then
+            echo "Could not determine version from build.sh at $SHA"
+            exit 1
           fi
 
           # Strip epoch if present
@@ -144,6 +159,7 @@ jobs:
           echo "==== Finished applying overrides ===="
 
       - name: Enable zram
+        continue-on-error: true
         uses: ./.github/actions/zram
         with:
           algorithm: zstd
