@@ -26,6 +26,7 @@ runs:
 
         echo "kernel_version=${KERNEL_VERSION}" >> "$GITHUB_OUTPUT"
         echo "tar_version=${TAR_KERNEL_VERSION}" >> "$GITHUB_OUTPUT"
+        echo "full_release=$(uname -r)" >> "$GITHUB_OUTPUT"
         echo "modules_dir=/lib/modules/$(uname -r)" >> "$GITHUB_OUTPUT"
 
     - name: Restore cached zram kernel module
@@ -33,7 +34,7 @@ runs:
       uses: actions/cache/restore@v5
       with:
         path: scripts/zram.ko.zst
-        key: ${{ steps.kernel-info.outputs.kernel_version }}-${{ hashFiles('scripts/linux-kernel-signing-keys.gpg') }}-${{ hashFiles('.github/actions/zram/action.yml') }}
+        key: ${{ steps.kernel-info.outputs.full_release }}-${{ hashFiles('scripts/linux-kernel-signing-keys.gpg') }}-${{ hashFiles('.github/actions/zram/action.yml') }}
 
     - name: Build zram kernel module
       if: steps.cache-zram.outputs.cache-hit != 'true'
