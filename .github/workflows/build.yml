@@ -181,6 +181,7 @@ jobs:
               HTTP_STATUS=$(curl -o /dev/null -s -w "%{http_code}" -L \
                 -A "Mozilla/5.0 (Linux; Android 13; Pixel 7 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.5735.199 Mobile Safari/537.36" \
                 -r 0-0 --connect-timeout 10 "$RESOLVED_URL")
+
               
               if [[ "$HTTP_STATUS" == "200" || "$HTTP_STATUS" == "206" ]]; then
                 echo "  OK   | $(basename $PKG_DIR) | $RESOLVED_URL"
